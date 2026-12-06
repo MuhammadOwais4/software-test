@@ -1,0 +1,46 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: client-mongo
+    restart: unless-stopped
+    volumes:
+      - client-mongo-data:/data/db
+    networks:
+      - client-net
+
+  backend:
+    build: ./server
+    container_name: client-backend
+    restart: unless-stopped
+    env_file:
+      - ./server/.env
+    environment:
+      - PORT=5000
+      - MONGODB_URI=mongodb://mongo:27017/client-app
+    ports:
+      - "5003:5000"
+    depends_on:
+      - mongo
+    networks:
+      - client-net
+
+  frontend:
+    build:
+      context: ./client
+      args:
+        VITE_API_ORIGIN: http://201.18.222.123:5003
+    container_name: client-frontend
+    restart: unless-stopped
+    ports:
+      - "8083:80"
+    depends_on:
+      - backend
+    networks:
+      - client-net
+
+networks:
+  client-net:
+    driver: bridge
+
+volumes:
+  client-mongo-data:
